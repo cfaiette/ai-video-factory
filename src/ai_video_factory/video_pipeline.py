@@ -1626,6 +1626,8 @@ def run_video_pipeline(
     llm_url: str = "http://localhost:1234/v1/chat/completions",
     draft: bool = False,
     format_key: str | None = None,
+    flow=None,
+    research=None,
 ) -> PipelineResult:
     """Run the complete video production pipeline.
 
@@ -1651,10 +1653,10 @@ def run_video_pipeline(
         trend_source: Which trend providers research may query: "reddit",
             "gnews", or "all" (default). Passed to research_trending_topics.
         longform: When True, generate a long-form documentary script
-            (three-act structure with cold open, ~20-30 minutes of narration)
+            (three-act structure with cold open, ~8-30 minutes of narration)
             instead of the default 90-second short script.
         target_duration_minutes: Target narration length for longform mode.
-            Must be between 20 and 30. Ignored when longform is False.
+            Must be between 8 and 30. Ignored when longform is False.
         draft: When True, render at 640x360 for fast review iterations.
             Draft renders are fingerprinted separately from full renders.
         format_key: YouTube format preset for longform scripts
@@ -1693,7 +1695,7 @@ def run_video_pipeline(
         metadata["research_status"] = "in_progress"
         job.research_path = job_dir / "research.json"
         if script_path is None:
-            research_result = research_trending_topics(
+            research_result = research or research_trending_topics(
                 max_topics=1, min_engagement=100, trend_source=trend_source
             )
             if not research_result.topics:
@@ -1791,7 +1793,6 @@ def run_video_pipeline(
                     # narration drifts onto an unrelated story. Plain-text
                     # verdict call, so bypass the json_mode wrapper.
                     from ai_video_factory.longform import check_topic_adherence
-                    from ai_video_factory.longform import _lm_studio_chat
                     check_topic_adherence(
                         longform_script,
                         chat=lambda messages, max_tokens: _lm_studio_chat(
@@ -2102,6 +2103,10 @@ def run_video_pipeline(
             job.assets_dir = internal_assets
             assets_dir_used = internal_assets
             metadata["stock_assets"] = {"dir": str(internal_assets)}
+        if flow is not None:
+            if abs(edit_doc.duration_frames / edit_doc.fps - 540) > 27:
+                raise PipelineCommandError("Daily script outside nine-minute QC tolerance before Flow generation")
+            metadata["flow_clips"] = flow.stage(edit_doc, Path(assets_dir_used))
         # Step 4.4a: Stock footage (Pexels / Pixabay, free tiers).
         # Fetch one real stock clip per scene; copy it into the scene's
         # assets dir and log attribution. Scenes with no stock match fall
