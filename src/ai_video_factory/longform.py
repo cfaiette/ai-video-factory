@@ -1,6 +1,6 @@
 """Long-form documentary script engine.
 
-Produces 20-30 minute documentary scripts with a Hollywood three-act
+Produces 8-30 minute documentary scripts with a Hollywood three-act
 structure: a cold-open hook, setup, three development beats with rising
 stakes, a climax, and a payoff outro. Each beat is generated separately
 against a shared series bible so a local LM Studio model can sustain
@@ -16,6 +16,7 @@ Retention design (baked into every beat prompt):
 from __future__ import annotations
 
 import json
+import os
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -28,7 +29,7 @@ from ai_video_factory.sanitization import sanitize_diagnostic
 
 
 WORDS_PER_MINUTE = 150
-MIN_LONGFORM_MINUTES = 20
+MIN_LONGFORM_MINUTES = 8
 MAX_LONGFORM_MINUTES = 30
 # Reasoning models spend a large share of their token budget thinking
 # before they write. Beats budget content tokens plus thinking headroom,
@@ -211,7 +212,7 @@ Rules:
 - Write narration only, no stage directions outside the visual_direction field.
 - Ground claims in the provided research; never invent facts, quotes, or statistics.
 - Vary sentence rhythm: punchy fragments for tension, longer sweeps for wonder.
-- Each scene's narration should run 45-75 seconds when spoken (110-190 words).
+- Follow each beat’s word budget and divide it evenly between scenes.
 - Output ONLY valid JSON, no markdown fences, no commentary."""
 
 
@@ -242,9 +243,9 @@ Purpose: {spec.purpose}
 Retention device: {spec.retention}
 {hook_rules}
 Requirements:
-- CRITICAL: Write AT LEAST {word_target} words of narration total across the beat. Do not write less.
+- CRITICAL: Write AT LEAST {word_target} words of narration total across the beat. Aim for no more than {round(word_target * 1.04)} words.
 - Exactly {scene_target} scenes.
-- Each scene: a short title, narration (110-190 words), a visual_direction \
+- Each scene: a short title, narration (about {round(word_target / scene_target)} words, minimum 40), a visual_direction \
 describing what the viewer sees (archival footage, NASA imagery, data visualization, \
 dramatic reenactment description, etc.), and optionally a lower_third (a name, \
 date, or location to display on screen, or null).
@@ -264,6 +265,7 @@ def _lm_studio_chat(
     timeout: int | None = None,
     json_mode: bool = False,
 ) -> str:
+    model = os.getenv("AVF_LLM_MODEL") or model
     if timeout is None:
         # Thinking models are slow: budget a ~6 tok/s floor so a large
         # beat cannot time out mid-stream on a CPU-only box.
@@ -607,7 +609,7 @@ def generate_longform_script(
     previous_titles: list[str] = []
     for spec in beats:
         word_target = beat_word_target(spec, target_minutes)
-        scene_target = max(2, round(word_target / 150))
+        scene_target = max(1, word_target // 50) if target_minutes <= 10 else max(2, round(word_target / 150))
         prompt = _beat_user_prompt(
             spec=spec,
             bible=bible,

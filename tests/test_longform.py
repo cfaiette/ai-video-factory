@@ -71,9 +71,9 @@ def test_generate_longform_script_success():
 
 
 def test_generate_longform_script_rejects_out_of_range():
-    with pytest.raises(LongformError, match="between 20 and 30"):
-        generate_longform_script("T", "D", "https://www.nasa.gov", verify_source_urls=False, target_minutes=10.0)
-    with pytest.raises(LongformError, match="between 20 and 30"):
+    with pytest.raises(LongformError, match="between 8 and 30"):
+        generate_longform_script("T", "D", "https://www.nasa.gov", verify_source_urls=False, target_minutes=7.0)
+    with pytest.raises(LongformError, match="between 8 and 30"):
         generate_longform_script("T", "D", "https://www.nasa.gov", verify_source_urls=False, target_minutes=45.0)
 
 
