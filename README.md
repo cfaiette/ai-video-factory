@@ -1,5 +1,7 @@
 # AI Video Factory
 
+**Daily Google Flow setup** · [Run a nine-minute science documentary each morning](docs/daily-flow.md)
+
 Turn a topic into a long-form, documentary-style video: researched and
 citation-verified script, storyboard, visuals, voiceover, topic-matched music,
 karaoke captions, transitions, QC, thumbnail, and YouTube metadata. Built for
