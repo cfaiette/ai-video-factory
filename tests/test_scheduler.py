@@ -53,8 +53,8 @@ def test_load_channels_config_missing(tmp_path):
 def test_channel_config_validation():
     with pytest.raises(SchedulerError, match="privacy"):
         _config(privacy="everyone")
-    with pytest.raises(SchedulerError, match="20-30"):
-        _config(target_duration_minutes=10.0)
+    with pytest.raises(SchedulerError, match="8-30"):
+        _config(target_duration_minutes=7.0)
     with pytest.raises(SchedulerError, match="schedule_time"):
         _config(schedule_time="25:99")
     with pytest.raises(SchedulerError, match="timezone"):
